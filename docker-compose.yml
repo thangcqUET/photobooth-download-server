@@ -1,0 +1,32 @@
+version: "3.8"
+
+services:
+  ftp-server:
+    image: stilliard/pure-ftpd:hardened
+    container_name: ftp-server
+    restart: unless-stopped
+    environment:
+      FTP_USER_NAME: "thang"
+      FTP_USER_PASS: "admin"     # đổi password theo bạn
+      FTP_USER_HOME: "/home/ftpusers/media"
+      PUBLICHOST: "ftp-server"       # không quan trọng nếu chỉ dùng nội bộ
+    volumes:
+      - ./media:/home/ftpusers/media   # thư mục media chung
+    ports:
+      - "21:21"
+      - "30000-30009:30000-30009"      # port passive FTP  
+    # bạn có thể thêm PASV config nếu cần theo doc image  
+       
+  nginx:
+    image: nginx:alpine
+    container_name: media-server
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+      # nếu sau này muốn https, có thể thêm 443, cấu hình SSL
+    volumes:
+      - ./media:/usr/share/nginx/html/media:ro   # mount thư mục media từ FTP  
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - ftp-server
+
